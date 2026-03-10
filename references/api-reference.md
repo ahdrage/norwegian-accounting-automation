@@ -101,7 +101,7 @@
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| GET | `/events?startDate=...&endDate=...&limit=500` | List card transactions |
+| GET | `/events?startDate=...&endDate=...` | List events for a date range |
 | POST | `/events/{id}/attachments` | Upload attachment |
 | POST | `/events/{id}/complete` | Mark as done |
 | DELETE | `/events/{id}/complete` | Unmark completion |
@@ -109,10 +109,15 @@
 
 ### Event Structure
 
+This is a simplified operational example, not the full canonical schema:
+
 ```json
 {
   "id": "event-uuid",
-  "amount": { "amount": -199.00 },
+  "amount": { "amount": -199.00, "currency": "NOK" },
+  "cardAuthorization": {
+    "merchantName": "VENDOR NAME"
+  },
   "transactions": [{
     "description": "*9113 01.02 USD 20.00 VENDOR NAME Kurs: 10.5432",
     "bookingDate": "2025-02-03"
@@ -144,6 +149,7 @@ Using `multipart/form-data` returns HTTP 500.
 
 - **No PATCH/PUT on events.** Cannot set `ledgerCategory` via API — must use the Folio app.
 - **Complete** returns HTTP 202 (Accepted), not 200. Accept 200/201/202/204 as success.
-- **Search parameter** is unreliable. Fetch all events and filter locally.
-- **Split large date ranges** into H1 (Jan-Jun) and H2 (Jul-Dec) to stay within limits.
+- **No search parameter on `/events` in the v2 REST API.** Fetch by date range and filter locally.
+- **Prefer structured fields** such as `cardAuthorization.merchantName` when available. Use `transactions[].description` as a fallback parsing source.
+- **Split large date ranges** into smaller windows for operational robustness and easier retries.
 - **Folio → Fiken sync:** Folio pushes bank movements to Fiken's "Superføring" page. Creating purchases/sales in Fiken with the matching `paymentAccount` auto-reconciles these bank lines.

@@ -31,10 +31,25 @@ def classify_vendor(description):
             return account, name
     return '6553', 'Unknown'
 
-def get_vat_type(description, account):
-    """Determine VAT type based on currency and account."""
-    m = re.match(r'\*\d{4} \d+\.\d+ (\w+) ', description)
-    currency = m.group(1) if m else 'NOK'
+def extract_currency(event):
+    """
+    Prefer structured Folio fields when present.
+    Fall back to parsing transactions[].description.
+    """
+    card_auth = event.get('cardAuthorization') or {}
+    if card_auth.get('currency'):
+        return card_auth['currency']
+
+    transactions = event.get('transactions') or []
+    description = transactions[0].get('description', '') if transactions else ''
+    match = re.match(r'\*\d{4}\s+\d{2}\.\d{2}\s+([A-Z]{3})\s+', description)
+    if match:
+        return match.group(1)
+    return 'NOK'
+
+def get_vat_type(event, account):
+    """Determine VAT type from event data and target account."""
+    currency = extract_currency(event)
     if currency == 'NOK':
         return 'HIGH', True
     if account in ('6800', '1200'):
@@ -112,7 +127,7 @@ def process_gmail_invoices(vendor_query, folio_keyword):
 
 **By date:** Match invoice date to Folio `bookingDate` (allow ±3 day tolerance for foreign transactions).
 
-**By amount:** When dates are ambiguous, match on the NOK amount. For foreign invoices, parse the foreign amount from both the PDF and the Folio description.
+**By amount:** When dates are ambiguous, match on the NOK amount. For foreign invoices, parse the foreign amount from the PDF and, if needed, from structured Folio fields or `transactions[].description`.
 
 **By both:** For best accuracy, match on both date proximity AND amount.
 

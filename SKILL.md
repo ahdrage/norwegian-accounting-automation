@@ -144,13 +144,13 @@ curl -X POST "https://api.fiken.no/api/v2/companies/{slug}/purchases/{purchaseId
 ### C. Fetch and filter Folio card transactions
 
 ```bash
-curl -s "https://api.folio.no/v2/events?startDate=2025-01-01&endDate=2025-06-30&limit=500" \
+curl -s "https://api.folio.no/v2/events?startDate=2025-01-01&endDate=2025-06-30" \
   -H "Authorization: Bearer $FOLIO_API_KEY"
 ```
 
-Filter locally by keyword in the transaction description. The `search` parameter is unreliable.
+The v2 REST API does not provide a `search` parameter on `/events`. Fetch by date range and filter client-side.
 
-Card charges have descriptions starting with the last 4 digits of the card number (e.g. `*9113`).
+Prefer structured event fields such as `cardAuthorization.merchantName` when available. Use `transactions[].description` as a fallback for parsing card suffix, currency, foreign amount, and exchange rate.
 
 ### D. Upload attachment to a Folio event
 

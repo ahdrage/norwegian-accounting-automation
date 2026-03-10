@@ -1,0 +1,15 @@
+.DS_Store
+node_modules/
+
+# Secrets
+.env
+.env.*
+
+# Local accounting source files
+*.pdf
+*.csv
+*.xlsx
+
+# Python caches
+__pycache__/
+*.pyc
